@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Control Condition — Peg Turning Task</title>
+<!--
+  control_condition.html
+  ──────────────────────
+  Standalone file containing ONLY the control condition (peg turning task).
+  No counterbalancing, no multi-condition sequencing, no study-wide navigation.
+  Runs independently in any browser.
+
+  RESEARCHER CONFIG: Set the timer duration below.
+  FLOW QUESTIONNAIRE: A placeholder button at the end can be replaced with
+  your Qualtrics link by editing FLOW_SURVEY_LINK below.
+-->
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap');
+
+  :root {
+    --bg:            #f5f4f0;
+    --surface:       #ffffff;
+    --surface-2:     #f0efe9;
+    --border:        #d8d6cf;
+    --border-2:      #e8e6df;
+    --text:          #1a1917;
+    --muted:         #7a7870;
+    --accent:        #2563eb;
+    --accent-light:  #eff4ff;
+    --danger:        #b91c1c;
+    --success:       #15803d;
+    --mono:          'IBM Plex Mono', monospace;
+    --sans:          'IBM Plex Sans', sans-serif;
+    --radius:        3px;
+    --active-fill:   #e8f0fe;
+    --active-border: #3b5bdb;
+    --correct-fill:  #e8f5e9;
+    --correct-border:#2e7d32;
+    --wrong-fill:    #ffebee;
+    --wrong-border:  #c62828;
+    --progress-bg:   #e0deda;
+    --progress-fill: #3b5bdb;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 1rem 1rem 1.5rem;
+  }
+
+  .shell { width: 100%; max-width: 600px; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem;
+  }
+
+  .view { display: none; }
+  .view.active { display: block; }
+
+  .view-title {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  h2 {
+    font-family: var(--sans);
+    font-size: 20px;
+    font-weight: 500;
+    line-height: 1.3;
+    margin-bottom: 0.75rem;
+  }
+  p { font-size: 15px; line-height: 1.5; color: #3d3b37; margin-bottom: 0.65rem; }
+  p:last-of-type { margin-bottom: 0; }
+
+  .info-box {
+    background: var(--accent-light);
+    border: 1px solid rgba(37,99,235,0.18);
+    border-radius: var(--radius);
+    padding: 10px 14px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: #1e3a8a;
+    margin-bottom: 0.75rem;
+  }
+
+  .label-pill {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border-radius: 2px;
+    margin-bottom: 6px;
+    background: #f3f4f6;
+    color: #374151;
+    border: 1px solid #d1d5db;
+  }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    font-family: var(--mono); font-size: 12px; font-weight: 500;
+    letter-spacing: 0.05em; text-transform: uppercase;
+    border-radius: var(--radius); padding: 11px 20px;
+    cursor: pointer; border: 1px solid transparent;
+    transition: opacity 0.15s; text-decoration: none;
+  }
+  .btn-primary {
+    background: var(--text); color: var(--surface); border-color: var(--text);
+    width: 100%; padding: 10px 20px; font-size: 13px; margin-top: 0.85rem;
+  }
+  .btn-primary:hover { opacity: 0.82; }
+  .btn-link {
+    background: var(--accent); color: #fff; border-color: var(--accent);
+  }
+  .btn-link:hover { opacity: 0.88; }
+
+  /* ── Peg task ── */
+  .peg-task-meta {
+    display: flex; justify-content: space-between;
+    align-items: flex-end; margin-bottom: 0.75rem;
+  }
+  .meta-label {
+    font-family: var(--mono); font-size: 10px; letter-spacing: 0.07em;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 2px;
+  }
+  .meta-value {
+    font-family: var(--mono); font-size: 22px; font-weight: 500;
+    color: var(--text); line-height: 1;
+  }
+  .meta-value.warning { color: #c62828; }
+  .progress-wrap {
+    height: 3px; background: var(--progress-bg); border-radius: 2px;
+    margin-bottom: 1rem; overflow: hidden;
+  }
+  .progress-bar {
+    height: 100%; background: var(--progress-fill); border-radius: 2px;
+    transition: width 1s linear;
+  }
+  .peg-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 10px; margin-bottom: 0.85rem;
+  }
+  .peg-wrap {
+    aspect-ratio: 1; display: flex; align-items: center; justify-content: center;
+  }
+  .peg-btn {
+    width: 100%; aspect-ratio: 1; max-width: 64px; border-radius: 50%;
+    border: 1.5px solid var(--border); background: var(--bg); cursor: pointer;
+    position: relative; transition: background 0.1s, border-color 0.1s, transform 0.05s;
+    padding: 0; display: flex; align-items: center; justify-content: center;
+  }
+  .peg-btn:active { transform: scale(0.94); }
+  .peg-btn.active {
+    background: var(--active-fill); border-color: var(--active-border);
+    border-width: 2px; box-shadow: 0 0 0 3px rgba(59,91,219,0.12);
+  }
+  .peg-btn.flash-correct { background: var(--correct-fill); border-color: var(--correct-border); }
+  .peg-btn.flash-wrong   { background: var(--wrong-fill);   border-color: var(--wrong-border); }
+  .peg-needle {
+    position: absolute; width: 2.5px; height: 38%; background: var(--muted);
+    border-radius: 2px; bottom: 50%; left: calc(50% - 1.25px);
+    transform-origin: bottom center; transition: transform 3s linear;
+  }
+  .peg-btn.active .peg-needle { background: var(--active-border); }
+  .peg-center {
+    position: absolute; width: 7px; height: 7px; border-radius: 50%;
+    background: var(--border); top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+  }
+  .peg-btn.active .peg-center { background: var(--active-border); }
+  .status-bar {
+    height: 18px; text-align: center; font-family: var(--mono);
+    font-size: 12px; color: var(--muted); letter-spacing: 0.03em;
+    margin-bottom: 0.5rem;
+  }
+  .peg-citation {
+    padding-top: 0.65rem; border-top: 1px solid var(--border);
+    font-size: 10px; color: var(--muted); line-height: 1.5;
+    font-family: var(--mono);
+  }
+
+  .confirm-wrap {
+    display: flex; align-items: flex-start; gap: 10px;
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 10px 14px; margin-top: 0.75rem; cursor: pointer;
+  }
+  .confirm-wrap input[type="checkbox"] {
+    margin-top: 2px; width: 16px; height: 16px;
+    cursor: pointer; accent-color: var(--accent); flex-shrink: 0;
+  }
+  .confirm-wrap label {
+    font-size: 14px; line-height: 1.5; color: var(--text); cursor: pointer;
+  }
+
+  @media (max-width: 480px) {
+    .card { padding: 1.5rem; }
+    .peg-grid { gap: 10px; }
+    .meta-value { font-size: 22px; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+<div class="card">
+
+  <!-- ── SCREEN 1: INSTRUCTIONS ── -->
+  <div class="view active" id="view-instructions">
+    <div class="view-title">Control Condition</div>
+    <span class="label-pill">Control Task</span>
+    <h2>Peg Turning Task</h2>
+    <p>You will now complete a <strong id="dur-label">10-minute</strong> peg turning task.</p>
+    <div class="info-box">
+      Eight pegs are shown in two rows of four. <strong>One peg is highlighted at a time.</strong>
+      Click the highlighted peg — it will rotate 90° clockwise, then the next peg lights up.
+      Repeat for the full duration.
+    </div>
+    <p>The task begins as soon as you click below. Navigation is disabled until the timer completes.</p>
+    <button class="btn btn-primary" id="btn-start">Start Task →</button>
+  </div>
+
+  <!-- ── SCREEN 2: ACTIVE TASK ── -->
+  <div class="view" id="view-task">
+    <div class="view-title">Control Condition — Active</div>
+    <div class="peg-task-meta">
+      <div>
+        <div class="meta-label">Time remaining</div>
+        <div class="meta-value" id="timer-display">10:00</div>
+      </div>
+      <div style="text-align:right;">
+        <div class="meta-label">Pegs turned</div>
+        <div class="meta-value" id="count-display">0</div>
+      </div>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-bar" id="progress-bar" style="width:100%;"></div>
+    </div>
+    <div class="peg-grid" id="peg-grid"></div>
+    <div class="status-bar" id="status-bar">Click the highlighted peg</div>
+    <div class="peg-citation">
+      Markey, A., Chin, A., VanEpps, E. M., &amp; Loewenstein, G. (2014).<br>
+      Identifying a reliable boredom induction. <em>Perceptual and Motor Skills</em>, 119(1), 237–253.
+    </div>
+  </div>
+
+  <!-- ── SCREEN 3: FLOW QUESTIONNAIRE ── -->
+  <div class="view" id="view-flow">
+    <div class="view-title">Post-Task</div>
+    <h2>Flow State Questionnaire</h2>
+    <p>The control task is complete. Please now complete the Flow State Questionnaire about your experience during the peg turning task.</p>
+    <!--
+      RESEARCHER: Replace the href="#" below with your actual Qualtrics link.
+      e.g. href="https://your-institution.qualtrics.com/jfe/form/SV_XXXX"
+    -->
+    <a class="btn btn-link" id="link-flow" href="PASTE_FLOW_SURVEY_LINK_HERE" target="_blank" rel="noopener" style="display:inline-flex; margin-top:0.5rem;">
+      📋 Open Flow State Questionnaire
+    </a>
+    <div class="confirm-wrap">
+      <input type="checkbox" id="flow-confirm">
+      <label for="flow-confirm">I have completed and submitted the Flow State Questionnaire.</label>
+    </div>
+    <button class="btn btn-primary" id="btn-flow-next" disabled>Continue →</button>
+  </div>
+
+  <!-- ── SCREEN 4: COMPLETE ── -->
+  <div class="view" id="view-complete">
+    <div class="view-title">Complete</div>
+    <h2>Control condition finished</h2>
+    <p>Thank you. The control condition is complete. Please return to the experimenter or continue to the next part of the study as instructed.</p>
+    <div class="info-box" id="stats-box"></div>
+  </div>
+
+</div><!-- /card -->
+</div><!-- /shell -->
+
+<script>
+'use strict';
+
+// ── RESEARCHER CONFIG ─────────────────────────────────────────────────────────
+const TASK_DURATION_MINUTES = 10; // ← change duration here
+// ─────────────────────────────────────────────────────────────────────────────
+
+const PEG_NUM  = 8;
+const TOTAL_SEC = TASK_DURATION_MINUTES * 60;
+
+document.getElementById('dur-label').textContent = TASK_DURATION_MINUTES + '-minute';
+
+let peg = {
+  running: false, turning: false, activePeg: 0,
+  angles: Array(PEG_NUM).fill(0), correct: 0, wrong: 0,
+  remaining: TOTAL_SEC, timerID: null,
+};
+
+function showView(id) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+function fmt(s) {
+  return Math.floor(s / 60) + ':' + (s % 60 < 10 ? '0' : '') + (s % 60);
+}
+
+function buildGrid() {
+  const grid = document.getElementById('peg-grid');
+  grid.innerHTML = '';
+  for (let i = 0; i < PEG_NUM; i++) {
+    const wrap = document.createElement('div');
+    wrap.className = 'peg-wrap';
+    const btn = document.createElement('button');
+    btn.className = 'peg-btn' + (i === 0 ? ' active' : '');
+    btn.id = 'peg-' + i;
+    const needle = document.createElement('div');
+    needle.className = 'peg-needle';
+    needle.id = 'needle-' + i;
+    needle.style.transform = 'rotate(0deg)';
+    const center = document.createElement('div');
+    center.className = 'peg-center';
+    btn.appendChild(needle);
+    btn.appendChild(center);
+    btn.addEventListener('click', (function(idx){ return () => handleClick(idx); })(i));
+    wrap.appendChild(btn);
+    grid.appendChild(wrap);
+  }
+}
+
+function handleClick(idx) {
+  if (!peg.running || peg.turning) return;
+  const btn = document.getElementById('peg-' + idx);
+  if (idx === peg.activePeg) {
+    peg.turning = true;
+    peg.correct++;
+    // Cumulative angle (no % 360) — always animates clockwise
+    peg.angles[idx] += 90;
+    document.getElementById('needle-' + idx).style.transform = 'rotate(' + peg.angles[idx] + 'deg)';
+    document.getElementById('count-display').textContent = peg.correct;
+    btn.classList.remove('active');
+    btn.classList.add('flash-correct');
+    setTimeout(() => {
+      btn.classList.remove('flash-correct');
+      peg.turning = false;
+      if (!peg.running) return;
+      peg.activePeg = (peg.activePeg + 1) % PEG_NUM;
+      document.getElementById('peg-' + peg.activePeg).classList.add('active');
+    }, 3000);
+  } else {
+    peg.wrong++;
+    btn.classList.add('flash-wrong');
+    setTimeout(() => btn.classList.remove('flash-wrong'), 180);
+  }
+}
+
+function startTask() {
+  peg = {
+    running: true, turning: false, activePeg: 0,
+    angles: Array(PEG_NUM).fill(0), correct: 0, wrong: 0,
+    remaining: TOTAL_SEC, timerID: null,
+  };
+  document.getElementById('timer-display').textContent = fmt(TOTAL_SEC);
+  document.getElementById('timer-display').classList.remove('warning');
+  document.getElementById('count-display').textContent = '0';
+  document.getElementById('progress-bar').style.width = '100%';
+  document.getElementById('status-bar').textContent = 'Click the highlighted peg';
+  buildGrid();
+  showView('view-task');
+
+  peg.timerID = setInterval(() => {
+    peg.remaining--;
+    document.getElementById('timer-display').textContent = fmt(peg.remaining);
+    document.getElementById('progress-bar').style.width =
+      ((peg.remaining / TOTAL_SEC) * 100).toFixed(2) + '%';
+    if (peg.remaining <= 30)
+      document.getElementById('timer-display').classList.add('warning');
+    if (peg.remaining <= 0) {
+      clearInterval(peg.timerID);
+      peg.running = false;
+      document.getElementById('status-bar').textContent =
+        '✓ Task complete — ' + peg.correct + ' pegs turned';
+      setTimeout(() => showView('view-flow'), 1500);
+    }
+  }, 1000);
+}
+
+// Flow survey gate
+document.getElementById('flow-confirm').addEventListener('change', function() {
+  document.getElementById('btn-flow-next').disabled = !this.checked;
+});
+
+document.getElementById('btn-start').onclick = startTask;
+
+document.getElementById('btn-flow-next').onclick = function() {
+  const total = peg.correct + peg.wrong;
+  const acc   = total > 0 ? Math.round((peg.correct / total) * 100) : 100;
+  const rate  = Math.round(peg.correct / TASK_DURATION_MINUTES);
+  document.getElementById('stats-box').innerHTML =
+    '<strong>Session stats:</strong> ' + peg.correct + ' pegs turned · ' +
+    acc + '% accuracy · ' + rate + ' pegs/min';
+  showView('view-complete');
+};
+</script>
+</body>
+</html>
